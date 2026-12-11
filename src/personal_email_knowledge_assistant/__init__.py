@@ -1,2 +1,2 @@
 def main() -> None:
-    print("Hello from personal-email-assistant!")
+    print("Hello from personal-email-knowledge-assistant!")

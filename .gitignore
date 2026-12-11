@@ -1,3 +1,6 @@
 .env
+email_credential.json
+token.json
 *.json
 database_test.py
+gmail_test.py

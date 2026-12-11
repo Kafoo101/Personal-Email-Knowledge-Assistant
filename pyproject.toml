@@ -1,5 +1,5 @@
 [project]
-name = "personal-email-assistant"
+name = "personal-email-knowledge-assistant"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -8,13 +8,17 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "google-api-python-client>=2.204.0",
+    "google-auth-httplib2>=0.4.4",
+    "google-auth-oauthlib>=1.5.0",
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.10",
     "python-dotenv>=1.2.4",
 ]
 
 [project.scripts]
-personal-email-assistant = "personal_email_assistant:main"
+personal-email-knowledge-assistant = "personal_email_knowledge_assistant:main"
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
