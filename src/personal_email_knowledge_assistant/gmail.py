@@ -99,6 +99,9 @@ def get_gmail_service():
 
     return build("gmail", "v1", credentials=creds)
 
+def get_user_account(service):
+    return service.users().getProfile(userId="me").execute()["emailAddress"]
+
 def get_gmail_messages_id(service, days):
     ids, page_token = [], None
     while True:
@@ -108,7 +111,7 @@ def get_gmail_messages_id(service, days):
         if not page_token:
             return ids
 
-def get_gmail_message_details_formatted(service, gmail_id):
+def get_gmail_message_details_formatted(service, account, gmail_id):
     email   = service.users().messages().get(userId = "me", id = gmail_id, format = "full").execute()
     payload = email['payload']
 
@@ -126,6 +129,6 @@ def get_gmail_message_details_formatted(service, gmail_id):
     received_at         = datetime.fromtimestamp(int(email['internalDate']) / 1000, tz = timezone.utc)
 
     # Body
-    original_body       = clean_email_body(*extract_body(payload))
+    body                = clean_email_body(*extract_body(payload))
     
-    return [gmail_id, thread_id, sender, Jsonb(recipients), original_subject, "later", "later", received_at, direction, labels, archived, "pending", clean_email_body(original_body), "later"]
+    return [account, gmail_id, thread_id, sender, Jsonb(recipients), original_subject, "later", "later", received_at, direction, labels, archived, "pending", body]

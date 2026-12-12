@@ -1,6 +1,16 @@
+BEGIN;
+
+CREATE TABLE threads (
+    gmail_account     TEXT NOT NULL,
+    gmail_thread_id   TEXT NOT NULL,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (gmail_account, gmail_thread_id)
+);
+
 CREATE TABLE emails (
-    id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    gmail_message_id  TEXT NOT NULL UNIQUE,
+    gmail_account     TEXT NOT NULL,
+    gmail_message_id  TEXT NOT NULL,
     gmail_thread_id   TEXT NOT NULL,
     sender            TEXT,
     recipients        JSONB,
@@ -14,34 +24,51 @@ CREATE TABLE emails (
                       CHECK (archive_status IN ('regular', 'archived')),
     processing_status TEXT NOT NULL DEFAULT 'pending'
                       CHECK (processing_status IN ('pending', 'processing', 'completed', 'failed')),
-    original_body     TEXT,
-    english_body      TEXT,
+    body              TEXT,
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (gmail_account, gmail_message_id),
+    FOREIGN KEY (gmail_account, gmail_thread_id) REFERENCES threads(gmail_account, gmail_thread_id)
 );
 
-CREATE INDEX idx_emails_thread ON emails (gmail_thread_id);
-CREATE INDEX idx_emails_received ON emails (received_at);
+CREATE INDEX idx_emails_thread ON emails (gmail_account, gmail_thread_id);
+CREATE INDEX idx_emails_received ON emails (gmail_account, received_at);
+CREATE INDEX idx_emails_todo ON emails (received_at) WHERE processing_status IN ('pending', 'failed');
 
 CREATE TABLE attachments (
     id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    email_id          UUID NOT NULL REFERENCES emails(id) ON DELETE CASCADE,
-    original_filename TEXT,
-    english_filename  TEXT,
+    gmail_account     TEXT NOT NULL,
+    gmail_message_id  TEXT NOT NULL,
+    file_name         TEXT,
     mime_type         TEXT,
     extension         TEXT,
-    created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    FOREIGN KEY (gmail_account, gmail_message_id) REFERENCES emails (gmail_account, gmail_message_id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_attachments_email ON attachments (email_id);
+CREATE INDEX idx_attachments_email ON attachments (gmail_account, gmail_message_id);
 
-CREATE TABLE summaries (
-    id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    email_id     UUID NOT NULL REFERENCES emails(id) ON DELETE CASCADE,
-    summary      TEXT NOT NULL,
-    topic        TEXT,
-    generated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    expires_at   TIMESTAMPTZ
+CREATE TABLE email_summaries (
+    gmail_account       TEXT NOT NULL,
+    gmail_message_id    TEXT NOT NULL,
+    summary             TEXT NOT NULL,
+    topic               TEXT,
+    summary_model       TEXT,
+    generated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (gmail_account, gmail_message_id),
+    FOREIGN KEY (gmail_account, gmail_message_id) REFERENCES emails(gmail_account, gmail_message_id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_summaries_email ON summaries (email_id);
+CREATE TABLE thread_summaries (
+    gmail_account       TEXT NOT NULL,
+    gmail_thread_id     TEXT NOT NULL,
+    summary             TEXT NOT NULL,
+    topic               TEXT,
+    summary_model       TEXT,
+    email_count         INT NOT NULL,
+    generated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (gmail_account, gmail_thread_id),
+    FOREIGN KEY (gmail_account, gmail_thread_id) REFERENCES threads (gmail_account, gmail_thread_id) ON DELETE CASCADE
+);
+
+COMMIT;
